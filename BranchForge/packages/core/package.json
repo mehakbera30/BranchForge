@@ -1,0 +1,26 @@
+{
+  "name": "@branchforge/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BranchForge core local version control engine implemented from scratch.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./objects": "./objects/index.js",
+    "./filesystem": "./filesystem/index.js",
+    "./refs": "./refs/index.js",
+    "./index": "./index/index.js",
+    "./commits": "./commits/index.js",
+    "./branches": "./branches/index.js",
+    "./remotes": "./remotes/index.js",
+    "./repository": "./repository/index.js"
+  },
+  "dependencies": {
+    "@branchforge/diff-engine": "*",
+    "@branchforge/event-recorder": "*",
+    "@branchforge/merge-engine": "*",
+    "@branchforge/shared": "*",
+    "@branchforge/sync-protocol": "*"
+  }
+}

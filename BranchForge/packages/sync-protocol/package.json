@@ -1,0 +1,14 @@
+{
+  "name": "@branchforge/sync-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Incremental push/fetch/clone synchronization protocol and reachability verifier.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "@branchforge/shared": "*"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@branchforge/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BranchForge developer workspace, repository UI, and ForgeLens visualizer.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@branchforge/diff-engine": "*",
+    "@branchforge/shared": "*",
+    "@tanstack/react-query": "^5.66.0",
+    "framer-motion": "^12.4.7",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.5",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.6",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.6",
+    "vite": "^6.1.0"
+  }
+}

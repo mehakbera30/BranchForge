@@ -1,0 +1,74 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: always
+    # Not exposed publicly; reachable only on internal Docker network
+    volumes:
+      - branchforge_prod_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: always
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/branchforge}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET must be set in production}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET must be set in production}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-strict}
+      FORGE_STORAGE_ROOT: /data/storage
+      MAX_OBJECT_BYTES: ${MAX_OBJECT_BYTES:-10485760}
+      MAX_REPO_BYTES: ${MAX_REPO_BYTES:-262144000}
+      CORS_ORIGIN: ${CORS_ORIGIN:?CORS_ORIGIN must be set in production}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS:?Set SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      EMAIL_VERIFICATION: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    expose:
+      - "4000"
+    volumes:
+      - branchforge_prod_storage_data:/data/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: always
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 20s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+volumes:
+  branchforge_prod_mongo_data:
+  branchforge_prod_storage_data:

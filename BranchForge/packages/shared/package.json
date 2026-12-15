@@ -1,0 +1,11 @@
+{
+  "name": "@branchforge/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared constants, error types, and validation utilities for BranchForge.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}

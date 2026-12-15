@@ -1,0 +1,15 @@
+{
+  "name": "@branchforge/merge-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Three-way text and tree merge engine with conflict preservation.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "@branchforge/diff-engine": "*",
+    "@branchforge/shared": "*"
+  }
+}

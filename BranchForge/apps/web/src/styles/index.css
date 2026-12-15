@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bf-bg: #090C10;
+  --bf-sidebar: #0D1117;
+  --bf-surface: #111820;
+  --bf-elevated: #161E29;
+  --bf-border: #263241;
+  --bf-accent: #2DD4BF;
+  --bf-accent-secondary: #818CF8;
+  --bf-text: #F0F6FC;
+  --bf-text-muted: #94A3B8;
+  --bf-success: #3FB950;
+  --bf-warning: #D29922;
+  --bf-danger: #F85149;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bf-bg: #F8FAFC;
+  --bf-sidebar: #F1F5F9;
+  --bf-surface: #FFFFFF;
+  --bf-elevated: #F8FAFC;
+  --bf-border: #CBD5E1;
+  --bf-accent: #0D9488;
+  --bf-accent-secondary: #4F46E5;
+  --bf-text: #0F172A;
+  --bf-text-muted: #475569;
+  --bf-success: #16A34A;
+  --bf-warning: #B45309;
+  --bf-danger: #DC2626;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bf-bg);
+  color: var(--bf-text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Native <dialog> modal scroll containment (per modern-web-guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+  background: var(--bf-surface);
+  color: var(--bf-text);
+  border: 1px solid var(--bf-border);
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(9, 12, 16, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

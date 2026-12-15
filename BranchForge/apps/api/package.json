@@ -1,0 +1,28 @@
+{
+  "name": "@branchforge/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BranchForge Express & MongoDB repository hosting API.",
+  "type": "module",
+  "main": "./src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "dependencies": {
+    "@branchforge/core": "*",
+    "@branchforge/diff-engine": "*",
+    "@branchforge/event-recorder": "*",
+    "@branchforge/merge-engine": "*",
+    "@branchforge/shared": "*",
+    "@branchforge/sync-protocol": "*",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "9.13.5",
+    "nodemailer": "^10.6.7"
+  }
+}

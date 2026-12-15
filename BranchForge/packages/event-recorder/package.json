@@ -1,0 +1,14 @@
+{
+  "name": "@branchforge/event-recorder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Structured engine instrumentation and secret-safe telemetry for ForgeLens.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "@branchforge/shared": "*"
+  }
+}
