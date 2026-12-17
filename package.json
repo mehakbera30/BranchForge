@@ -1,0 +1,28 @@
+{
+  "name": "branchforge-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BranchForge — Distributed version control system with custom CLI, repository hosting, and ForgeLens engine visualizer.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "vitest run --exclude tests/performance/benchmark.test.js && vitest run tests/performance",
+    "test:all": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "forge": "node apps/cli/bin/forge.js",
+    "benchmark": "node benchmarks/run-benchmarks.js",
+    "build": "npm run build --workspace=@branchforge/web"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0",
+    "vitest": "5.1.2"
+  }
+}

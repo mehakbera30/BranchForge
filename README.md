@@ -1,151 +1,63 @@
 # BranchForge
 
-**A distributed version control system with a custom CLI, a self-hosted code review workspace and a visual debugger for repository operations.**
+**BranchForge** is a distributed version control system built from scratch in JavaScript (ES6+ with npm workspaces), featuring:
+- A custom content-addressable local engine (`@branchforge/core`) using SHA-256 + Zlib + atomic writes
+- A cross-platform CLI (`forge`)
+- An interactive repository hosting API (`@branchforge/api`) and developer workspace + **ForgeLens** engine visualizer (`@branchforge/web`)
 
-What happens between staging a file and seeing a new commit on a branch? BranchForge lets you run the commands, inspect the objects they create and replay the operation in **ForgeLens**. The local engine uses its own `.forge` repository format and works offline.
+> **Current Stage:** Phase 14 of 14 — Analytics & Repository Time Machine, Reliability & Benchmarks, Docker Compose deployment, CI workflows, and Interview Documentation (All 14 phases implemented).
 
-[Try the CLI](#try-the-cli) · [Explore the workspace](#explore-the-workspace) · [Run the server](#run-the-server) · [Architecture](#architecture) · [Tests](#tests)
+## Monorepo Layout
 
-![BranchForge landing page with a branch graph and a CLI session](BranchForge/docs/screenshots/landing.png)
+```text
+BranchForge/
+  apps/
+    cli/              # Commander.js CLI ("forge")
+    api/              # Express + MongoDB repository hosting (Phase 06+)
+    web/              # React + Vite + ForgeLens UI (Phase 08+)
+  packages/
+    core/             # Local VCS engine (objects, index, refs, filesystem, repository)
+    shared/           # Constants, exit codes, structured error classes
+    diff-engine/      # Myers & LCS diff algorithms (Phase 05)
+    merge-engine/     # Three-way merge & conflict resolution (Phase 05)
+    sync-protocol/    # Push/fetch/clone protocol (Phase 07)
+    event-recorder/   # ForgeLens structured events (Phase 10)
+  tests/
+    unit/             # Unit tests (Vitest)
+    integration/      # End-to-end CLI & workflow tests
+  docs/               # Architecture notes & phase checklist
+```
 
-## Try the CLI
-
-Use **Node.js 24** and npm. From the root of this checkout, enter the nested workspace and install its dependencies. The local demo runs without MongoDB or an account.
+## Quick Start (Windows PowerShell)
 
 ```powershell
-cd BranchForge
-npm ci
+cd D:\CARE_CONNECT\BranchForge
+npm install
+npm test
+
+# Run CLI directly without global install
+node .\apps\cli\bin\forge.js --help
+
+# Or link the `forge` command globally for local development
 npm link --workspace=@branchforge/cli
-forge --help
-```
-
-Create a disposable repository in a fresh PowerShell terminal. Make one change on a branch and switch back to see which version of the file is restored.
-
-```powershell
-$demo = Join-Path $env:TEMP ("forge-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $demo | Out-Null
-Set-Location $demo
 forge init
-"Welcome" | Set-Content greeting.txt -Encoding utf8
-forge add greeting.txt
-forge commit -m "Add a greeting"
-
-forge checkout -b personal
-"Welcome, Mehak" | Set-Content greeting.txt -Encoding utf8
-forge diff
-forge add greeting.txt
-forge commit -m "Personalize the greeting"
-forge log
-
-forge checkout main
-Get-Content greeting.txt
-forge verify
-forge visualize
+forge status
 ```
 
-On `main`, the file should read **Welcome**. Switch to `personal` to recover the other greeting. The two branches point to different snapshots. Use `forge verify` to check repository integrity and `forge visualize` to inspect recent operations.
+## Documentation
 
-## Explore the workspace
-
-### Follow a commit through ForgeLens
-
-Step through an operation and compare repository state before and after each stage. To inspect your own local repository from the web app, run `forge visualize --serve` inside it and leave the read-only bridge running on port 4100.
-
-![ForgeLens replay showing a commit operation, state changes and stage timings](BranchForge/docs/screenshots/forgelens.png)
-
-### Compare branch history
-
-Follow parent links in the commit graph and select two commits to compare. This makes it easier to locate the change that introduced a regression.
-
-![Interactive commit graph with connected snapshots and comparison selectors](BranchForge/docs/screenshots/commit-graph.png)
-
-### Review a proposed change
-
-Open a pull request, inspect added and removed lines, and leave feedback on the diff. When both branches edit the same lines, the conflict resolver lets reviewers compare versions before merging.
-
-![Pull request inbox with a selected code diff and review controls](BranchForge/docs/screenshots/pull-requests.png)
-
-### Track activity across repositories
-
-The dashboard brings recent activity, contribution history and repository shortcuts together. Open a repository to explore its files, branches and earlier snapshots.
-
-![Workspace dashboard showing a contribution calendar and recent repository activity](BranchForge/docs/screenshots/dashboard.png)
-
-## Run the server
-
-The hosted workspace uses **MongoDB** for application records and a separate filesystem directory for repository objects. Start MongoDB locally on port 27017 or set `MONGODB_URI` to your instance.
-
-1. Return to the nested `BranchForge/` folder containing the workspace `package.json`. Run `npm ci` if you skipped the CLI setup.
-2. Run `npm run setup:local` once to create `.env` with generated JWT secrets. If the file already exists, keep it and compare it with `.env.example`.
-3. Check `FORGE_STORAGE_ROOT`. For an existing installation, point it at the original object directory. Back up both MongoDB and this directory together.
-4. For email verification, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`. Run `npm run check:email`. For local development without mail, set `EMAIL_VERIFICATION=false`. Production requires verification.
-
-Keep credentials in your local `.env` and exclude it from Git. See the [email setup guide](BranchForge/EMAIL-SETUP.md) for provider settings and existing accounts.
-
-Start each process in its own terminal from the nested workspace.
-
-| Process | Command | Local URL |
-| --- | --- | --- |
-| Express API | `npm run dev --workspace=@branchforge/api` | [Health check](http://localhost:4000/api/health) |
-| React + Vite | `npm run dev --workspace=@branchforge/web` | [Web workspace](http://localhost:5173) |
-
-Create an account and an empty hosted repository. In your local demo, use `forge login --help` for authentication options. Copy the repository URL from the workspace and run the following in PowerShell.
-
-```powershell
-$remote = Read-Host "BranchForge repository URL"
-forge remote add origin $remote
-forge push origin main
-forge push origin personal
-```
-
-Open a pull request from `personal` into `main`. The diff should show the greeting change from the CLI demo.
-
-## Architecture
-
-```mermaid
-flowchart TD
-    CLI["forge CLI"] --> Core["Local repository engine"]
-    Core --> Store[".forge objects, index and refs"]
-    Core --> Engines["Diff and merge engines"]
-    Core --> Events["Operation traces"]
-    Events --> Bridge["Local ForgeLens bridge"]
-    Bridge --> Web["React workspace"]
-    CLI --> Sync["Sync protocol"]
-    Sync --> API["Express API"]
-    Web --> API
-    API --> DB["MongoDB"]
-    API --> Disk["Remote object storage"]
-```
-
-### How a commit works
-
-1. **Stage.** The engine hashes file content with SHA-256, stores a compressed blob and records the path and object ID in the index. Identical content can reuse an existing blob.
-2. **Snapshot.** The engine builds directory trees from the index. A commit links the root tree to its parent history, so unchanged files can be shared across snapshots.
-3. **Update the branch.** A compare-and-swap check guards against overwriting a reference that moved during the operation.
-4. **Synchronize.** On push, the sync protocol identifies missing objects and sends them in batches. The server checks the proposed reference update before advancing the remote branch.
-
-| Source | Responsibility |
-| --- | --- |
-| [CLI](BranchForge/apps/cli) · [Core](BranchForge/packages/core) | Command parsing, object storage, staging, checkout and recovery |
-| [Diff](BranchForge/packages/diff-engine) · [Merge](BranchForge/packages/merge-engine) | Myers and LCS line comparisons, common ancestors and three-way merges |
-| [Sync protocol](BranchForge/packages/sync-protocol) | Object negotiation, transfer batches and retries |
-| [Event recorder](BranchForge/packages/event-recorder) | Structured operation traces for ForgeLens |
-| [API](BranchForge/apps/api) · [Web](BranchForge/apps/web) | Authentication, repository permissions, pull requests and visualization |
-
-## Tests
-
-Run these commands from the nested workspace. The end-to-end suite uses Playwright and a built frontend.
-
-| Command | Purpose |
-| --- | --- |
-| `npm run test:unit` | Check object handling, diffs, merges and repository operations |
-| `npm run test:integration` | Exercise interactions across modules |
-| `npm test` | Run the Vitest suite |
-| `npm run build` | Build the web client |
-| `npx playwright install chromium` | Install the browser for end-to-end tests |
-| `npm run test:e2e` | Exercise browser and CLI collaboration workflows |
-| `npm run benchmark` | Run the repository benchmarks locally |
-
-## Author
-
-[Mehak Bera](https://github.com/mehakbera30) · [LinkedIn](https://www.linkedin.com/in/mehak-bera-203b36304/)
+- [Phase 01 Architecture & Concepts](docs/phase-01-architecture.md)
+- [Phase 02 Object Types & Verification](docs/phase-02-object-storage.md)
+- [Phase 03 Staging, Trees & Commits](docs/phase-03-staging-commits.md)
+- [Phase 04 Branching & Checkout](docs/phase-04-branching-checkout.md)
+- [Phase 05 Diff & Merge Algorithms](docs/phase-05-diff-merge.md)
+- [Phase 06 Backend API & Access Control](docs/phase-06-backend-auth.md)
+- [Phase 07 Remote Synchronization](docs/phase-07-remote-sync.md)
+- [Phase 08 Repository Web Interface](docs/phase-08-web-interface.md)
+- [Phase 09 Interactive Commit Graph](docs/phase-09-commit-graph.md)
+- [Phase 10 ForgeLens Engine Visualizer](docs/phase-10-forgelens.md)
+- [Phase 11 Pull Requests & Conflict Resolution](docs/phase-11-collaboration.md)
+- [Phase 12 Analytics, Time Machine & Tags](docs/phase-12-analytics-time-machine.md)
+- [Phase 13 Reliability, Recovery & Benchmarks](docs/phase-13-reliability-benchmarks.md)
+- [Phase 14 Deployment, CI & Interview Guide](docs/phase-14-deployment-interview-guide.md)
+- [Development Roadmap & Checklist](docs/checklist.md)

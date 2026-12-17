@@ -1,0 +1,57 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: branchforge-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - branchforge_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: branchforge-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/branchforge
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-branchforge-local-dev-access-secret-change-in-prod}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-branchforge-local-dev-refresh-secret-change-in-prod}
+      EMAIL_VERIFICATION: ${EMAIL_VERIFICATION:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      FORGE_STORAGE_ROOT: /data/storage
+      CORS_ORIGIN: http://localhost:8080
+    ports:
+      - "4000:4000"
+    volumes:
+      - branchforge_storage_data:/data/storage
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: branchforge-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  branchforge_mongo_data:
+  branchforge_storage_data:

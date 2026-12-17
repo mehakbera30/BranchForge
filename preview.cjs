@@ -1,0 +1,10 @@
+const {spawnSync} = require('node:child_process');
+const path = require('node:path');
+process.chdir(__dirname);
+const env = {...process.env, VITE_BF_PREVIEW:'true', VITE_API_URL:'/api', VITE_CLONE_URL:'', NODE_ENV:'production'};
+const web = path.resolve('apps/web');
+const vite = path.join(path.dirname(require.resolve('vite/package.json',{paths:[web]})),'bin/vite.js');
+const build = spawnSync(process.execPath,[vite,'build','--outDir','dist-preview'],{cwd:web,env,stdio:'inherit'});
+if (build.status !== 0) process.exit(1);
+require('node:fs').appendFileSync(path.join(web,'dist-preview','.gitignore'),'*\n');
+import('./apps/api/preview.mjs').catch(err=>{console.error(err.message);process.exit(1)});

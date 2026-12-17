@@ -1,0 +1,33 @@
+name: BranchForge CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full test suite (unit, integration, recovery, performance)
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Run quick performance benchmark smoke check
+        run: node benchmarks/run-benchmarks.js --sizes=100 --runs=2

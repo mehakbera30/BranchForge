@@ -1,0 +1,7 @@
+**/node_modules
+**/.env
+**/.env.*
+**/.branchforge-storage
+**/.forge
+**/dist
+.git

@@ -1,0 +1,11 @@
+node_modules/
+.env
+.forge/
+coverage/
+dist/
+*.log
+.DS_Store
+
+.env.*
+!.env.example
+.branchforge-storage/
