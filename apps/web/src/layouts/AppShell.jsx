@@ -46,7 +46,7 @@ const SIDEBAR_GROUPS = [
   {
     title: 'Personal',
     items: [
-      { to: '/cli-setup', label: 'CLI Setup', icon: Terminal },
+      { to: '/cli-setup', label: 'Docs', icon: Terminal },
       { to: '/architecture', label: 'Architecture', icon: BookOpen }
     ]
   }

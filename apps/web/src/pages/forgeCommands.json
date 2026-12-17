@@ -1,0 +1,210 @@
+[
+  {
+    "name": "init",
+    "usage": "forge init [options] [directory]",
+    "desc": "Initialize a new local BranchForge repository (.forge/)",
+    "help": "Usage: forge init [options] [directory]\n\nInitialize a new local BranchForge repository (.forge/)\n\nArguments:\n  directory            Target directory to initialize (default: \".\")\n\nOptions:\n  -b, --branch <name>  Name for the initial default branch (default: \"main\")\n  -h, --help           display help for command",
+    "example": "forge init -b main",
+    "note": "Use a new folder for a first experiment. This creates the hidden .forge directory."
+  },
+  {
+    "name": "status",
+    "usage": "forge status [options]",
+    "desc": "Show working tree, staging index, and branch status",
+    "help": "Usage: forge status [options]\n\nShow working tree, staging index, and branch status\n\nOptions:\n  --ignored   Include files matched by .forgeignore (default: false)\n  -h, --help  display help for command",
+    "example": "forge status --ignored",
+    "note": ""
+  },
+  {
+    "name": "add",
+    "usage": "forge add [options] <paths...>",
+    "desc": "Stage files and deletions into the index for the next commit",
+    "help": "Usage: forge add [options] <paths...>\n\nStage files and deletions into the index for the next commit\n\nArguments:\n  paths       File or directory paths to stage (use \".\" for all)\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge add README.md",
+    "note": "Use explicit paths to avoid staging credentials. Review forge diff --staged before committing."
+  },
+  {
+    "name": "commit",
+    "usage": "forge commit [options]",
+    "desc": "Record staged snapshot as a new commit in the repository DAG",
+    "help": "Usage: forge commit [options]\n\nRecord staged snapshot as a new commit in the repository DAG\n\nOptions:\n  -m, --message <message>  Commit message describing the snapshot\n  -a, --author <author>    Override commit author (e.g. \"Name <email>\")\n  --allow-empty            Allow creating a commit with the same tree as HEAD\n                           (default: false)\n  -h, --help               display help for command",
+    "example": "forge commit -m \"Add setup instructions\"",
+    "note": ""
+  },
+  {
+    "name": "log",
+    "usage": "forge log [options] [revision]",
+    "desc": "Show commit history reachable from HEAD or a target revision",
+    "help": "Usage: forge log [options] [revision]\n\nShow commit history reachable from HEAD or a target revision\n\nArguments:\n  revision             Starting branch, tag, or commit hash (default: \"HEAD\")\n\nOptions:\n  -n, --limit <count>  Maximum number of commits to display (default: \"50\")\n  --graph              Draw an ASCII commit DAG alongside the history (default:\n                       false)\n  -h, --help           display help for command",
+    "example": "forge log --graph -n 10",
+    "note": ""
+  },
+  {
+    "name": "restore",
+    "usage": "forge restore [options] <paths...>",
+    "desc": "Restore working tree files from index, or unstage index changes (--staged)",
+    "help": "Usage: forge restore [options] <paths...>\n\nRestore working tree files from index, or unstage index changes (--staged)\n\nArguments:\n  paths       File or directory paths to restore\n\nOptions:\n  --staged    Restore staging index entries back to HEAD (default: false)\n  -h, --help  display help for command",
+    "example": "forge restore --staged README.md",
+    "note": "The example keeps your edits and unstages the file. Without --staged, restore overwrites working edits with the indexed version."
+  },
+  {
+    "name": "branch",
+    "usage": "forge branch [options] [name] [target]",
+    "desc": "List, create, rename, compare, or delete local branches",
+    "help": "Usage: forge branch [options] [name] [target]\n\nList, create, rename, compare, or delete local branches\n\nArguments:\n  name                Branch name to create (or old name with -m / base with\n                      --compare)\n  target              Start point commit/branch, new name with -m, or target\n                      with --compare\n\nOptions:\n  -d, --delete        Safely delete a merged branch (default: false)\n  -D, --force-delete  Force delete a branch even if unmerged (default: false)\n  -m, --move          Rename a branch (<old> <new>) (default: false)\n  --compare           Compare two branches (<base> <target>) (default: false)\n  -h, --help          display help for command",
+    "example": "forge branch --compare main docs",
+    "note": "Create with forge branch docs. Switch with forge checkout docs. Use -d only after merging. -D can lose unmerged work."
+  },
+  {
+    "name": "checkout",
+    "usage": "forge checkout [options] <target> [startPoint]",
+    "desc": "Switch branches, create and switch (-b), or inspect a commit (detached HEAD)",
+    "help": "Usage: forge checkout [options] <target> [startPoint]\n\nSwitch branches, create and switch (-b), or inspect a commit (detached HEAD)\n\nArguments:\n  target        Branch name, tag name, or commit hash/prefix\n  startPoint    Base revision when creating a new branch with -b (default:\n                \"HEAD\")\n\nOptions:\n  -b, --branch  Create the branch before switching to it (default: false)\n  -f, --force   Force checkout, discarding conflicting local modifications\n                (default: false)\n  -h, --help    display help for command",
+    "example": "forge checkout -b docs",
+    "note": "Run status first. Force checkout can discard local edits."
+  },
+  {
+    "name": "diff",
+    "usage": "forge diff [options] [paths...]",
+    "desc": "Show changes between index and working tree, or HEAD and index (--staged)",
+    "help": "Usage: forge diff [options] [paths...]\n\nShow changes between index and working tree, or HEAD and index (--staged)\n\nArguments:\n  paths                  Optional path filters\n\nOptions:\n  --staged               Compare staged index against HEAD (default: false)\n  --algorithm <name>     Diff algorithm to use: myers or lcs (default: \"myers\")\n  --split                Render side-by-side split view (default: false)\n  -U, --context <lines>  Number of unchanged context lines (default: \"3\")\n  -h, --help             display help for command",
+    "example": "forge diff --staged --split",
+    "note": ""
+  },
+  {
+    "name": "show",
+    "usage": "forge show [options] [commit]",
+    "desc": "Show commit metadata and diff introduced by a commit",
+    "help": "Usage: forge show [options] [commit]\n\nShow commit metadata and diff introduced by a commit\n\nArguments:\n  commit              Commit hash, prefix, branch, or tag (default: \"HEAD\")\n\nOptions:\n  --algorithm <name>  Diff algorithm to use: myers or lcs (default: \"myers\")\n  --split             Render side-by-side split view (default: false)\n  -h, --help          display help for command",
+    "example": "forge show HEAD",
+    "note": ""
+  },
+  {
+    "name": "merge",
+    "usage": "forge merge [options] [branch]",
+    "desc": "Merge another branch or revision into the current branch",
+    "help": "Usage: forge merge [options] [branch]\n\nMerge another branch or revision into the current branch\n\nArguments:\n  branch                   Branch or revision to merge\n\nOptions:\n  --abort                  Abort an in-progress conflicted merge and restore\n                           HEAD (default: false)\n  --continue               Complete an in-progress merge after resolving\n                           conflicts (default: false)\n  --no-ff                  Always create a merge commit even when fast-forward\n                           is possible\n  --allow-unrelated        Allow merging branches with no common ancestor\n                           (default: false)\n  -m, --message <message>  Custom merge commit message\n  -h, --help               display help for command",
+    "example": "forge merge docs",
+    "note": "Switch to the receiving branch first. Resolve conflicts, stage each corrected file, then run forge merge --continue."
+  },
+  {
+    "name": "inspect",
+    "usage": "forge inspect [options] <hash>",
+    "desc": "Inspect and verify any stored object (blob, tree, commit, tag) by hash or prefix",
+    "help": "Usage: forge inspect [options] <hash>\n\nInspect and verify any stored object (blob, tree, commit, tag) by hash or prefix\n\nArguments:\n  hash        Full SHA-256 hash or unambiguous prefix (min 4 hex chars)\n\nOptions:\n  --raw       Print only the object content payload (default: false)\n  -h, --help  display help for command",
+    "example": "forge inspect <hash-prefix>",
+    "note": "Replace <hash-prefix> with a unique prefix from forge log."
+  },
+  {
+    "name": "verify",
+    "usage": "forge verify [options]",
+    "desc": "Verify cryptographic integrity and reachability of all objects, refs, and index",
+    "help": "Usage: forge verify [options]\n\nVerify cryptographic integrity and reachability of all objects, refs, and index\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge verify",
+    "note": ""
+  },
+  {
+    "name": "tag",
+    "usage": "forge tag [options] [name] [target]",
+    "desc": "List, create (lightweight or annotated), or delete tags",
+    "help": "Usage: forge tag [options] [name] [target]\n\nList, create (lightweight or annotated), or delete tags\n\nArguments:\n  name                     Tag name to create or delete\n  target                   Target commit/branch (default: \"HEAD\")\n\nOptions:\n  -a, --annotated          Create an annotated tag object (default: false)\n  -m, --message <message>  Tag annotation message\n  -d, --delete             Delete a tag (default: false)\n  -h, --help               display help for command",
+    "example": "forge tag -a v1.0 -m \"First release\"",
+    "note": "Omit -a and -m for a lightweight local label. Deleting a tag removes that label."
+  },
+  {
+    "name": "stats",
+    "usage": "forge stats [options]",
+    "desc": "Display measured deduplication, compression, history, and latency metrics",
+    "help": "Usage: forge stats [options]\n\nDisplay measured deduplication, compression, history, and latency metrics\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge stats",
+    "note": ""
+  },
+  {
+    "name": "login",
+    "usage": "forge login [options]",
+    "desc": "Authenticate the CLI with a BranchForge hosting server",
+    "help": "Usage: forge login [options]\n\nAuthenticate the CLI with a BranchForge hosting server\n\nOptions:\n  --url <url>                  Server origin URL (default:\n                               \"http://localhost:4000\")\n  -u, --username <identifier>  Username or email\n  -p, --password <password>    Account password\n  --token <pat>                Authenticate directly with a personal access\n                               token (bf_pat_...)\n  -h, --help                   display help for command",
+    "example": "forge login --url http://localhost:4000",
+    "note": "Use the interactive password prompt. Inline passwords and tokens can remain in shell history."
+  },
+  {
+    "name": "logout",
+    "usage": "forge logout [options]",
+    "desc": "Remove saved CLI credentials for a BranchForge server",
+    "help": "Usage: forge logout [options]\n\nRemove saved CLI credentials for a BranchForge server\n\nOptions:\n  --url <url>  Server origin URL (default: \"http://localhost:4000\")\n  -h, --help   display help for command",
+    "example": "forge logout --url http://localhost:4000",
+    "note": ""
+  },
+  {
+    "name": "remote",
+    "usage": "forge remote [options] [command]",
+    "desc": "Manage remote repositories configured for this workspace",
+    "help": "Usage: forge remote [options] [command]\n\nManage remote repositories configured for this workspace\n\nOptions:\n  -v, --verbose     Show remote URLs (default: false)\n  -h, --help        display help for command\n\nCommands:\n  add <name> <url>  Add a new named remote repository\n  remove <name>     Remove a configured remote",
+    "example": "forge remote -v",
+    "note": ""
+  },
+  {
+    "name": "remote add",
+    "usage": "forge remote add [options] <name> <url>",
+    "desc": "Add a new named remote repository",
+    "help": "Usage: forge remote add [options] <name> <url>\n\nAdd a new named remote repository\n\nArguments:\n  name        Remote name (e.g. origin)\n  url         Remote repository URL\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge remote add origin http://localhost:4000/USER/hello-forge",
+    "note": ""
+  },
+  {
+    "name": "remote remove",
+    "usage": "forge remote remove [options] <name>",
+    "desc": "Remove a configured remote",
+    "help": "Usage: forge remote remove [options] <name>\n\nRemove a configured remote\n\nArguments:\n  name        Remote name\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge remote remove origin",
+    "note": "Removes the local connection only. The hosted repository stays intact."
+  },
+  {
+    "name": "push",
+    "usage": "forge push [options] [remote] [branch]",
+    "desc": "Push local commits incrementally to a remote repository",
+    "help": "Usage: forge push [options] [remote] [branch]\n\nPush local commits incrementally to a remote repository\n\nArguments:\n  remote       Remote name (default: \"origin\")\n  branch       Branch name (defaults to current branch)\n\nOptions:\n  -f, --force  Allow non-fast-forward updates on unprotected branches (default:\n               false)\n  -h, --help   display help for command",
+    "example": "forge push origin main",
+    "note": "Check the destination with forge remote -v. Force pushing can overwrite shared history."
+  },
+  {
+    "name": "fetch",
+    "usage": "forge fetch [options] [remote]",
+    "desc": "Download remote references and missing objects without modifying working files",
+    "help": "Usage: forge fetch [options] [remote]\n\nDownload remote references and missing objects without modifying working files\n\nArguments:\n  remote      Remote name (default: \"origin\")\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge fetch origin",
+    "note": ""
+  },
+  {
+    "name": "pull",
+    "usage": "forge pull [options] [remote] [branch]",
+    "desc": "Fetch from remote and merge updates into the current branch",
+    "help": "Usage: forge pull [options] [remote] [branch]\n\nFetch from remote and merge updates into the current branch\n\nArguments:\n  remote      Remote name (default: \"origin\")\n  branch      Remote branch name (defaults to current branch)\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge pull origin main",
+    "note": "Check the current branch and save edits before integrating remote changes."
+  },
+  {
+    "name": "clone",
+    "usage": "forge clone [options] <url> [directory]",
+    "desc": "Clone a remote BranchForge repository into a local directory",
+    "help": "Usage: forge clone [options] <url> [directory]\n\nClone a remote BranchForge repository into a local directory\n\nArguments:\n  url         Remote repository URL\n  directory   Destination directory\n\nOptions:\n  -h, --help  display help for command",
+    "example": "forge clone http://localhost:4000/USER/hello-forge local-copy",
+    "note": "Run from the parent folder. Choose a fresh destination name."
+  },
+  {
+    "name": "visualize",
+    "usage": "forge visualize [options]",
+    "desc": "Inspect recorded ForgeLens operation traces or start the local bridge",
+    "help": "Usage: forge visualize [options]\n\nInspect recorded ForgeLens operation traces or start the local bridge\n\nOptions:\n  -n, --limit <count>  Maximum recent operation traces to display (default:\n                       \"10\")\n  --serve              Start a local read-only HTTP + SSE bridge for ForgeLens\n                       UI (default: false)\n  --port <port>        Port for the local visualization bridge (default: \"4100\")\n  -h, --help           display help for command",
+    "example": "forge visualize --json",
+    "note": "Run inside a repository after a commit. Paste the JSON into Visualizer \u2192 Load CLI Trace."
+  },
+  {
+    "name": "help",
+    "usage": "forge help [command]",
+    "desc": "Display help for a command.",
+    "help": "Usage: forge help [command]\n\nDisplay help for a command.\n\nUsage: forge [options] [command]\n\nBranchForge \u2014 Distributed version control system built from scratch\n\nOptions:\n  -V, --version                             output the version number\n  --json                                    Emit machine-readable JSON output (default: false)\n  -h, --help                                display help for command\n\nCommands:\n  init [options] [directory]                Initialize a new local BranchForge repository (.forge/)\n  status [options]                          Show working tree, staging index, and branch status\n  add <paths...>                            Stage files and deletions into the index for the next commit\n  commit [options]                          Record staged snapshot as a new commit in the repository DAG\n  log [options] [revision]                  Show commit history reachable from HEAD or a target revision\n  restore [options] <paths...>              Restore working tree files from index, or unstage index changes (--staged)\n  branch [options] [name] [target]          List, create, rename, compare, or delete local branches\n  checkout [options] <target> [startPoint]  Switch branches, create and switch (-b), or inspect a commit (detached HEAD)\n  diff [options] [paths...]                 Show changes between index and working tree, or HEAD and index (--staged)\n  show [options] [commit]                   Show commit metadata and diff introduced by a commit\n  merge [options] [branch]                  Merge another branch or revision into the current branch\n  inspect [options] <hash>                  Inspect and verify any stored object (blob, tree, commit, tag) by hash or prefix\n  verify                                    Verify cryptographic integrity and reachability of all objects, refs, and index\n  tag [options] [name] [target]             List, create (lightweight or annotated), or delete tags\n  stats                                     Display measured deduplication, compression, history, and latency metrics\n  login [options]                           Authenticate the CLI with a BranchForge hosting server\n  logout [options]                          Remove saved CLI credentials for a BranchForge server\n  remote [options]                          Manage remote repositories configured for this workspace\n  push [options] [remote] [branch]          Push local commits incrementally to a remote repository\n  fetch [remote]                            Download remote references and missing objects without modifying working files\n  pull [remote] [branch]                    Fetch from remote and merge updates into the current branch\n  clone <url> [directory]                   Clone a remote BranchForge repository into a local directory\n  visualize [options]                       Inspect recorded ForgeLens operation traces or start the local bridge\n  help [command]                            display help for command",
+    "example": "forge help diff",
+    "note": "Use forge --version to check the installed version. Global --json requests machine-readable output."
+  }
+]

@@ -1,0 +1,30 @@
+.manual{display:grid;grid-template-columns:238px minmax(0,1fr);gap:5%;max-width:1180px;margin:auto;font-size:14px;line-height:1.7;color:var(--bf-text-muted)}
+.manual aside{position:sticky;top:0;align-self:start;max-height:calc(100dvh - 190px);overflow:auto;border-right:1px solid var(--bf-border);padding-right:16px;scrollbar-width:thin}
+.manual :is(aside h2,aside a,label,header,.docnext){display:flex;align-items:center;gap:9px}
+.manual aside h2,.manual article h2{font-size:18px;font-weight:650;color:var(--bf-text)}
+.manual label{padding:6px 9px;margin:15px 0;border:1px solid var(--bf-border);background:var(--bf-surface);border-radius:5px}
+.manual input{min-width:0;background:none;font-size:13px;width:100%}
+.manual h3,.manual header{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1.3px;margin:20px 0 8px}
+.manual header,.manual a:hover,.manual article a,.flowdoc small{color:var(--bf-accent)}
+.manual header{margin-top:4px}
+.manual aside a{padding:5px 10px;border-left:2px solid transparent;font-size:13px}
+.manual aside a.chosen{background:var(--tint);color:var(--bf-accent);border-color:currentColor}
+.manual article{min-width:0;max-width:835px;overflow-wrap:anywhere}
+.manual h1{font-weight:680;font-size:clamp(27px,3vw,36px);letter-spacing:-1px;line-height:1.3;color:var(--bf-text);margin:12px 0 18px}
+.manual article h2{margin:25px 0 11px;border-top:1px solid var(--bf-border);padding-top:18px}
+.manual :is(p,ul,ol,pre,blockquote){margin:12px 0}
+.manual ol{list-style:decimal}.manual ul{list-style:disc}.manual li{margin:8px 0 8px 20px;padding-left:5px}
+.manual li::marker{color:var(--bf-accent)}
+.manual pre,.manual blockquote,.flowdoc{background:var(--bf-surface);border:1px solid var(--bf-border);padding:14px 16px;border-radius:6px}
+.manual pre{font:13px/1.8 Consolas,monospace;color:var(--bf-text);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.manual blockquote{border-left:3px solid var(--bf-accent)}.manual blockquote p{margin:0}
+.docblock{position:relative}.docblock pre{padding-right:55px}.docblock button{position:absolute;top:9px;right:9px}
+.manual .docnext{justify-content:flex-end;padding:18px 0;border-top:1px solid var(--bf-border);margin-top:28px}
+.docline{display:grid;grid-template-columns:155px 1fr;border-top:1px solid var(--bf-border);padding:12px 0;gap:8px}
+.docline span{color:var(--bf-text-muted)}
+.flowdoc>div{display:flex;gap:10px}.flowdoc button{flex:1;min-width:0;text-align:left;font-size:13px;font-weight:600;padding:10px;border-bottom:2px solid var(--bf-border)}
+.flowdoc small,.flowdoc code{display:block;font-size:11px}.flowdoc button[aria-pressed=true]{background:var(--tint);border-color:var(--bf-accent);color:var(--bf-text)}
+.flowdoc p{min-height:48px;margin-bottom:0}
+@media(max-width:950px){.flowdoc>div{flex-wrap:wrap}.flowdoc button{min-width:102px}}
+@media(max-width:720px){.manual{display:block}.manual aside{position:static;max-height:210px;border:1px solid var(--bf-border);padding:10px;margin-bottom:20px}.manual aside a{display:inline-flex}.docline{display:block}.docline span{display:block}.manual label{margin:6px 0}.manual h3{margin:6px 0}}
+.docblock>span{position:absolute;top:8px;right:8px}.docblock button{position:static}.docblock [role=status]{position:absolute;right:0;top:100%;background:var(--bf-surface);white-space:nowrap}

@@ -39,7 +39,7 @@ export function CommandPalette({ onOpenCreateRepo }) {
       { id: 'home', label: 'Go to Landing Page', hint: '/', icon: Home, run: () => navigate('/') },
       { id: 'dash', label: 'Go to Workspace Dashboard', hint: '/dashboard', icon: LayoutDashboard, run: () => navigate('/dashboard') },
       { id: 'repositories', label: 'Browse repositories', hint: '/repositories', icon: FolderGit2, run: () => navigate('/repositories') },
-      { id: 'cli', label: 'Open CLI Setup & Commands Guide', hint: '/cli-setup', icon: Terminal, run: () => navigate('/cli-setup') },
+      { id: 'cli', label: 'Open Documentation & CLI Setup', hint: '/cli-setup', icon: Terminal, run: () => navigate('/cli-setup') },
       { id: 'forgelens', label: 'Open Engine Visualizer', hint: '/forgelens', icon: Activity, run: () => navigate('/forgelens') },
       { id: 'create-repo', label: 'Create New Repository', hint: 'Action', icon: Plus, run: () => onOpenCreateRepo?.() },
       { id: 'theme', label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`, hint: 'Theme', icon: theme === 'dark' ? Sun : Moon, run: () => toggleTheme() }
