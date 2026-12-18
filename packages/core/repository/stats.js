@@ -24,9 +24,8 @@ export async function computeStoreMetrics(objectStore, branchTips = []) {
   const blobSizeCache = new Map();
 
   for (const hash of allHashes) {
-    const stat = await fs.stat(objectStore.getObjectPath(hash));
-    compressedBytes += stat.size;
     const obj = await objectStore.readObject(hash);
+    compressedBytes += obj.compressedLength ?? (await fs.stat(objectStore.getObjectPath(hash))).size;
     byTypeCount[obj.type] += 1;
     byTypeRawBytes[obj.type] += obj.byteLength;
     uniqueRawBytes += obj.byteLength;

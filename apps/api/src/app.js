@@ -85,6 +85,12 @@ export function createApp(options = {}) {
 
   const app = express();
   app.use(helmet());
+  app.use('/api', (_req,res,next)=>{res.set('Cache-Control','private, no-store'); next();});
+  app.get('/api/ready', async (_req,res)=>{
+    if (!options.readiness) return res.status(503).json({ok:false});
+    try { res.json(await options.readiness()); }
+    catch { res.status(503).json({ok:false}); }
+  });
   app.use(cors({ origin: config.corsOrigin, credentials: true }));
   app.use(parseCookies);
   app.use(express.json({ limit: config.maxRequestBytes }));

@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: branchforge-api-mehakbera30
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev
+    startCommand: npm start --workspace=@branchforge/api
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: FORGE_OBJECT_STORE
+        value: mongo
+      - key: MAX_REPO_BYTES
+        value: "52428800"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://branchforge-mehakbera30.vercel.app
+      - key: EMAIL_VERIFICATION
+        value: "true"
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
