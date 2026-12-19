@@ -22,11 +22,17 @@ export function loadApiConfig() {
 
   return {
     emailVerification: flag('EMAIL_VERIFICATION', false),
-    smtp: {
-      host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 465),
-      secure: flag('SMTP_SECURE', true), user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS, from: process.env.SMTP_FROM
-    },
+   smtp: {
+  brevoApiKey: process.env.BREVO_API_KEY?.trim(),
+  brevoSenderEmail: process.env.BREVO_SENDER_EMAIL?.trim(),
+
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT || 465),
+  secure: flag('SMTP_SECURE', true),
+  user: process.env.SMTP_USER,
+  pass: process.env.SMTP_PASS,
+  from: process.env.SMTP_FROM
+},
     port: Number.parseInt(process.env.PORT || '4000', 10),
     nodeEnv: process.env.NODE_ENV || 'development',
     mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/branchforge',
@@ -53,15 +59,66 @@ export function loadApiConfig() {
 
 export function validateStartup(config) {
   if (config.nodeEnv === 'production') {
-    const keys = [config.jwtAccessSecret, config.jwtRefreshSecret];
-    if (keys[0] === keys[1] || keys.some(k => !k || k.trim().length < 32 ||
-      /^(dev-branchforge|replace-with)|change-in-prod|change[-_]?me/i.test(k))) {
-      throw new Error('Set distinct random JWT_ACCESS_SECRET and JWT_REFRESH_SECRET values of at least 32 characters.');
+    const keys = [
+      config.jwtAccessSecret,
+      config.jwtRefreshSecret
+    ];
+
+    if (
+      keys[0] === keys[1] ||
+      keys.some(k =>
+        !k ||
+        k.trim().length < 32 ||
+        /^(dev-branchforge|replace-with)|change-in-prod|change[-_]?me/i.test(k)
+      )
+    ) {
+      throw new Error(
+        'Set distinct random JWT_ACCESS_SECRET and JWT_REFRESH_SECRET values of at least 32 characters.'
+      );
     }
   }
+
   if (config.emailVerification) {
-    const {host, port, user, pass, from} = config.smtp;
-    if (!host || !user || !pass || !from || !Number.isInteger(port) || port < 1 || port > 65535)
-      throw new Error('Email verification requires valid SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and SMTP_FROM.');
+    const {
+      brevoApiKey,
+      brevoSenderEmail,
+      host,
+      port,
+      user,
+      pass,
+      from
+    } = config.smtp;
+
+    // Brevo HTTP API
+    if (brevoApiKey || brevoSenderEmail) {
+      if (
+        !brevoApiKey ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brevoSenderEmail || '')
+      ) {
+        throw new Error(
+          'Brevo requires BREVO_API_KEY and a valid BREVO_SENDER_EMAIL.'
+        );
+      }
+
+      console.log('Email provider: Brevo HTTP API');
+      return;
+    }
+
+    // SMTP fallback
+    if (
+      !host ||
+      !user ||
+      !pass ||
+      !from ||
+      !Number.isInteger(port) ||
+      port < 1 ||
+      port > 65535
+    ) {
+      throw new Error(
+        'Email verification requires valid Brevo or SMTP configuration.'
+      );
+    }
+
+    console.log('Email provider: SMTP');
   }
 }
