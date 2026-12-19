@@ -1,12 +1,111 @@
 # BranchForge
 
-A distributed version control system written in JavaScript. Stage changes, create commits and merge branches offline with the Forge CLI. Push a branch to the hosted workspace to review a diff, resolve conflicts and inspect the resulting commit graph.
+**Live website → [https://branchforge-lime.vercel.app/](https://branchforge-lime.vercel.app/)**
 
-[Open BranchForge](https://branchforge-lime.vercel.app/) · [CLI and website guide](docs/BranchForge-Guide.md) · [Architecture](https://branchforge-lime.vercel.app/architecture) · [Source](https://github.com/mehakbera30/BranchForge)
+[Explore the public test repository](https://branchforge-lime.vercel.app/repo/mehak2005/branchforge-production-test) · [Website and CLI guide](docs/BranchForge-Guide.md) · [Architecture](https://branchforge-lime.vercel.app/architecture) · [API readiness](https://branchforge-api-mehakbera30.onrender.com/api/ready)
 
-![BranchForge workbench showing a sample repository, its commit graph and the selected commit’s diff](docs/images/workbench.png)
+BranchForge is a distributed version control system built in JavaScript. Use the Forge CLI to save snapshots and branch offline. Push changes to a shared repository, review the diff in your browser and resolve conflicts before merging.
 
-*The Getting-Started sample shows how the file explorer, commit history and diff inspector work together.*
+![BranchForge repository workbench with the file explorer, commit history and a selected diff](docs/images/workbench.png)
+
+*Sample workspace · Select a commit to see the files and lines it changed.*
+
+## Repository walkthrough
+
+These captures follow the deployed test repository. The first change adds a footer to a page. A second exercise edits the same README line on two branches.
+
+<details>
+<summary>Start a repository and compare branches</summary>
+
+**Create a repository**
+
+![The empty repository opens on main before the first push](docs/images/branchforge/empty.png)
+
+**Trace the feature branch**
+
+![The graph connects the initial snapshot, the README edit and the footer commit](docs/images/branchforge/graph.png)
+
+**Choose the source and target**
+
+![The new pull request form compares conflict-b with conflict-a](docs/images/branchforge/create.png)
+
+</details>
+
+### Review a change
+
+PR #1 adds a blank line and a footer to `index.html`. The reviewer can switch between unified and split views before merging into `main`.
+
+![PR 1 with two added lines in index.html and the merge control](docs/images/branchforge/review.png)
+
+![Merge commit 0428b0c on main and the feature-footer branch in the commit history](docs/images/branchforge/merge.png)
+
+### Resolve a conflict
+
+PR #3 compares `conflict-b` with `conflict-a`. The resolver shows the target on the left, the incoming change in the middle and the editable result on the right.
+
+![The README conflict prevents the merge until the markers are resolved](docs/images/branchforge/conflict.png)
+
+**After choosing Accept Both** · The preview retains both headings. The reviewer can edit the combined text before selecting **Complete Merge**.
+
+![Conflict count at zero with both README headings preserved and Complete Merge enabled](docs/images/branchforge/resolved.png)
+
+## More screenshots
+
+<details>
+<summary>Documentation and architecture</summary>
+
+**First project**
+
+![The in-app guide walks through creating a first project](docs/images/branchforge/docs.png)
+
+**How a snapshot reaches the server**
+
+![Architecture view from working files to the hosted workspace](docs/images/architecture.png)
+
+</details>
+
+<details>
+<summary>Design history · earlier layouts and interface concepts</summary>
+
+These earlier screens document the design process. The deployed interface has changed.
+
+**Account overview**
+
+![Dark account overview with contribution history](docs/images/branchforge/dashboard.png)
+
+**Light theme**
+
+![Earlier profile and activity view](docs/images/branchforge/indigo.png)
+
+**Mobile layout**
+
+![Narrow profile view with stacked activity panels](docs/images/branchforge/mobile.png)
+
+**Repository overview**
+
+![Earlier file list and README preview](docs/images/branchforge/repository.png)
+
+**History workbench concept**
+
+![Commit history and a CSV import diff in a three-pane layout](docs/images/branchforge/history-concept.png)
+
+**Dark academia concept**
+
+![Brown repository workspace with a file list and branch history](docs/images/branchforge/academia.png)
+
+**Light repository concept**
+
+![Light project browser with recent commits](docs/images/branchforge/light-repo.png)
+
+**Activity feed concept**
+
+![Repository shortcuts, recent activity and review requests](docs/images/branchforge/activity.png)
+
+**Projects concept**
+
+![Repository list with a pull request summary](docs/images/branchforge/projects.png)
+
+</details>
 
 ## What happens when you push?
 
@@ -73,13 +172,6 @@ Open **Pull Requests → New Pull Request**, select `add-usage` as the source an
 | [API](apps/api) | Express routes, repository permissions, collaboration and MongoDB storage |
 | [Web](apps/web) and [event recorder](packages/event-recorder) | React and Vite workspace, graph exploration and ForgeLens operation replay |
 | [Shared](packages/shared) | Error types, constants and exit codes |
-
-<details>
-<summary>Preview the architecture walkthrough</summary>
-
-![Architecture documentation showing the path from working files through the index and object store to the hosted workspace](docs/images/architecture.png)
-
-</details>
 
 ### Deployment and persistence
 
