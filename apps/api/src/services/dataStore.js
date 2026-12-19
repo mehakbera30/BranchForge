@@ -15,6 +15,12 @@ import {
   User
 } from '../models/index.js';
 
+function duplicatePullRequest(pr) {
+  return Object.assign(new Error('Pull request #' + pr.number + ' is already open for these branches.'), {
+    code: 'DUPLICATE_PULL_REQUEST', number: pr.number
+  });
+}
+
 function norm(doc) {
   if (!doc) return null;
   const obj = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
@@ -267,7 +273,20 @@ export function createMongooseStore() {
     async createPullRequest(data) {
       const latest = await PullRequest.findOne({ repositoryId: data.repositoryId }).sort({ number: -1 });
       const number = (latest?.number || 0) + 1;
-      return norm(await PullRequest.create({ ...data, number }));
+      // Read the number first. Concurrent inserts then compete on the existing
+      // unique (repositoryId, number) index, even for simultaneous submissions.
+      const { repositoryId, sourceBranch, targetBranch } = data;
+      const pair = { repositoryId, sourceBranch, targetBranch, status: 'open' };
+      const existing = await PullRequest.findOne(pair);
+      if (existing) throw duplicatePullRequest(existing);
+      try {
+        return norm(await PullRequest.create({ ...data, number }));
+      } catch (error) {
+        if (error.code !== 11000) throw error;
+        const winner = await PullRequest.findOne(pair);
+        if (winner) throw duplicatePullRequest(winner);
+        throw error;
+      }
     },
     async listPullRequests(repositoryId, status = null) {
       const query = { repositoryId };
@@ -693,6 +712,10 @@ export function createMemoryStore() {
       const rid = String(data.repositoryId);
       let maxNum = 0;
       for (const p of pullRequests.values()) {
+        if (p.repositoryId === rid && p.status === 'open' &&
+            p.sourceBranch === data.sourceBranch && p.targetBranch === data.targetBranch) {
+          throw duplicatePullRequest(p);
+        }
         if (p.repositoryId === rid && p.number > maxNum) maxNum = p.number;
       }
       const id = newId();

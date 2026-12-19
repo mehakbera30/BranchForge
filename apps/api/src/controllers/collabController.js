@@ -149,6 +149,11 @@ export function createCollabController(store, storage) {
 
         res.status(201).json({ ok: true, pullRequest: pr });
       } catch (error) {
+        if (error.code === 'DUPLICATE_PULL_REQUEST') {
+          return res.status(409).json({
+            ok: false, code: error.code, message: error.message, number: error.number
+          });
+        }
         next(error);
       }
     },

@@ -16,6 +16,21 @@ class MongoObjects extends ObjectStore {
     this.collection=storage.collection;
   }
   key(hash){return this.repo+':'+assertValidHash(hash);}
+  async missingHashes(hashes) {
+    const missing = [];
+    for (let i = 0; i < hashes.length; i += 256) {
+      const batch = hashes.slice(i, i + 256);
+      const ids = batch.map(hash => this.key(hash));
+      const found = await this.collection.find(
+        { _id: { $in: ids } }, { projection: { _id: 1 } }
+      ).toArray();
+      const present = new Set(found.map(doc => doc._id));
+      batch.forEach((hash, j) => {
+        if (!present.has(ids[j])) missing.push(hash);
+      });
+    }
+    return missing;
+  }
   async exists(hash){
     return !!await this.collection.findOne({_id:this.key(hash)},{projection:{_id:1}});
   }

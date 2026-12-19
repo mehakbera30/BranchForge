@@ -11,6 +11,15 @@ import { VALID_OBJECT_TYPES } from '@branchforge/shared';
 import { canPerformAction } from '../services/permissions.js';
 import { ValidationError } from '../middleware/validate.js';
 
+async function findMissing(store, hashes) {
+  if (typeof store.missingHashes === 'function') return store.missingHashes(hashes);
+  const missing = [];
+  for (const hash of hashes) {
+    if (!(await store.exists(hash))) missing.push(hash);
+  }
+  return missing;
+}
+
 function extractBranchName(refName) {
   return refName.startsWith('refs/heads/') ? refName.slice('refs/heads/'.length) : null;
 }
@@ -202,12 +211,9 @@ export function createSyncController(store, storage, config = {}) {
             }
           }
 
-          const missingHashes = [];
-          for (const hash of candidateHashes) {
-            if (/^[a-f0-9]{64}$/.test(hash) && !(await serverStore.exists(hash))) {
-              missingHashes.push(hash);
-            }
-          }
+          const missingHashes = await findMissing(serverStore,
+            candidateHashes.filter(hash => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash))
+          );
 
           const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
           const session = await store.createTransferSession({
@@ -423,16 +429,15 @@ export function createSyncController(store, storage, config = {}) {
         }
 
         const serverStore = storage.getObjectStore(req.repo.id);
-        for (const requiredHash of session.missingHashes || []) {
-          if (!(await serverStore.exists(requiredHash))) {
-            res.status(409).json({
-              ok: false,
-              code: 'INCOMPLETE_TRANSFER',
-              message: `Cannot commit push: required object ${requiredHash.slice(0, 7)} has not been uploaded.`,
-              missingHash: requiredHash
-            });
-            return;
-          }
+        const [requiredHash] = await findMissing(serverStore, session.missingHashes || []);
+        if (requiredHash) {
+          res.status(409).json({
+            ok: false,
+            code: 'INCOMPLETE_TRANSFER',
+            message: `Cannot commit push: required object ${requiredHash.slice(0, 7)} has not been uploaded.`,
+            missingHash: requiredHash
+          });
+          return;
         }
 
         // Verify full reachability & cryptographic integrity of proposed tip

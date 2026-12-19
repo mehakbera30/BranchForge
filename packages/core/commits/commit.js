@@ -252,8 +252,19 @@ async function resolveCommitAuthor(forgeDir, explicitAuthor) {
     if (config.user && config.user.name) {
       return config.user;
     }
+    const remote = config.remotes?.origin;
+    if (remote?.url) {
+      const { getCredential } = await import('../remotes/credentials.js');
+      const account = await getCredential(new URL(remote.url).origin);
+      const name = account?.username;
+      if (typeof name === 'string' && /^[a-zA-Z0-9_.-]+$/.test(name) &&
+          (!account.expiresAt || Date.parse(account.expiresAt) > Date.now())) {
+        // The saved username is attribution, not proof of commit ownership.
+        return { name, email: name + '@users.noreply.branchforge.local' };
+      }
+    }
   } catch {
-    // Fallback below
+    // Offline commits still work without a readable account profile.
   }
 
   return { name: 'BranchForge Developer', email: 'dev@branchforge.local' };
