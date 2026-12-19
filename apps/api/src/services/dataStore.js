@@ -22,6 +22,16 @@ function norm(doc) {
   return obj;
 }
 
+// Match the string IDs used by the in-memory store and sync controller.
+function normalizeTransferSession(doc) {
+  const session = norm(doc);
+  if (!session) return null;
+  for (const key of ['repositoryId', 'userId']) {
+    if (session[key] != null) session[key] = String(session[key]);
+  }
+  return session;
+}
+
 /**
  * MongoDB/Mongoose-backed metadata store.
  */
@@ -234,13 +244,13 @@ export function createMongooseStore() {
     },
 
     async createTransferSession(data) {
-      return norm(await TransferSession.create(data));
+      return normalizeTransferSession(await TransferSession.create(data));
     },
     async findTransferSession(sessionId) {
-      return norm(await TransferSession.findById(sessionId));
+      return normalizeTransferSession(await TransferSession.findById(sessionId));
     },
     async updateTransferSession(sessionId, patch) {
-      return norm(await TransferSession.findByIdAndUpdate(sessionId, { $set: patch }, { new: true }));
+      return normalizeTransferSession(await TransferSession.findByIdAndUpdate(sessionId, { $set: patch }, { new: true }));
     },
     async expireStaleTransferSessions(now = new Date()) {
       const result = await TransferSession.updateMany(
