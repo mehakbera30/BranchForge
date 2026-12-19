@@ -41,7 +41,9 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
   });
   const names = (branchesQuery.data?.branches || []).map(b => b.name);
   const target = names.includes(targetBranch) ? targetBranch : names[0] || '';
-  const valid = names.includes(sourceBranch) && target && target !== sourceBranch && newTitle.trim();
+  const duplicate = prs.find(pr => pr.status === 'open' &&
+    pr.sourceBranch === sourceBranch && pr.targetBranch === target);
+  const valid = !duplicate && listQuery.isSuccess && names.includes(sourceBranch) && target && target !== sourceBranch && newTitle.trim();
 
   const detailQuery = useQuery({
     queryKey: ['pull-detail', owner, repo, selectedPrNum],
@@ -54,17 +56,33 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
     mutationFn: () => api.createPullRequest(owner, repo, { title: newTitle, sourceBranch, targetBranch: target }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['pulls', owner, repo] });
+      queryClient.setQueryData(['pulls', owner, repo], previous => ({
+        ...previous,
+        pullRequests: [data.pullRequest, ...(previous?.pullRequests || [])
+          .filter(pr => pr.number !== data.pullRequest.number)]
+      }));
+      setActionSuccess(`Opened PR #${data.pullRequest.number}`);
       setCreating(false);
+      setSourceBranch('');
       setNewTitle('');
       setSelectedPrNum(data.pullRequest.number);
     },
-    onError: (err) => setActionError(err.message)
+    onError: (err) => {
+      setActionError(err.message);
+      queryClient.invalidateQueries({ queryKey: ['pulls', owner, repo] });
+    }
   });
 
   const mergeMutation = useMutation({
+    onMutate: () => {
+      setActionError('');
+      setActionSuccess('');
+    },
     mutationFn: (resolutions) =>
       api.mergePullRequest(owner, repo, selectedPrNum, { resolutions }),
     onSuccess: (data) => {
+      queryClient.setQueryData(['pull-detail', owner, repo, selectedPrNum], current =>
+        current && { ...current, pullRequest: data.pullRequest, conflicts: [] });
       queryClient.invalidateQueries({ queryKey: ['pulls', owner, repo] });
       queryClient.invalidateQueries({ queryKey: ['pull-detail', owner, repo, selectedPrNum] });
       setActionError('');
@@ -91,6 +109,7 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
     onError: (err) => setActionError(err.message)
   });
 
+  const busy = createMutation.isPending || mergeMutation.isPending;
   const activeDetail = detailQuery.data?.pullRequest;
   const diffData = detailQuery.data?.diff;
   const conflicts = detailQuery.data?.conflicts || [];
@@ -112,7 +131,14 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
         {auth.accessToken && canOpen && (
           <button
             type="button"
-            onClick={() => setCreating((v) => !v)}
+            disabled={busy}
+            aria-expanded={creating}
+            onClick={() => {
+              if (!creating) branchesQuery.refetch();
+              setActionError('');
+              setActionSuccess('');
+              setCreating(v => !v);
+            }}
             className="inline-flex items-center gap-1 rounded bg-[var(--bf-accent)] px-3 py-1.5 text-xs font-semibold text-[#090C10]"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -126,45 +152,69 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
           onSubmit={(e) => {
             e.preventDefault();
             setActionError('');
-            if (valid) createMutation.mutate();
+            setActionSuccess('');
+            if (valid && !busy) createMutation.mutate();
           }}
-          className="grid gap-2 rounded-md border border-[var(--bf-border)] bg-[var(--bf-surface)] p-4 text-xs sm:grid-cols-4"
+          aria-busy={createMutation.isPending}
+          className="grid gap-2 rounded-md border border-[var(--bf-border)] bg-[var(--bf-surface)] p-4 text-xs md:grid-cols-2 xl:grid-cols-[2fr_1fr_1.5fr]"
         >
           <input
             required
+            maxLength={200}
+            aria-label="Pull request title"
+            disabled={busy}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="PR Title"
-            className="rounded border border-[var(--bf-border)] bg-[var(--bf-bg)] px-2.5 py-1.5 sm:col-span-2"
+            className="rounded border border-[var(--bf-border)] bg-[var(--bf-bg)] px-2.5 py-1.5 min-w-0 md:col-span-2 xl:col-span-1"
           />
-          <select aria-label="Source branch" className="field10" value={sourceBranch} onChange={e=>setSourceBranch(e.target.value)}>
+          <select aria-label="Source branch" className="field10 min-w-0" disabled={busy} value={sourceBranch} onChange={e=>setSourceBranch(e.target.value)}>
             <option value="">Source branch</option>
             {names.map(n=><option key={n} value={n} disabled={n===target}>{n}</option>)}
           </select>
           <div className="flex gap-2">
-            <select aria-label="Target branch" className="field10 min-w-0 flex-1" value={target} onChange={e=>{
+            <select aria-label="Target branch" className="field10 min-w-0 flex-1" disabled={busy} value={target} onChange={e=>{
               setTargetBranch(e.target.value);
               if (sourceBranch===e.target.value) setSourceBranch('');
             }}>
               {names.map(n=><option key={n} value={n}>Into {n}</option>)}
             </select>
-            <button disabled={!valid || createMutation.isPending}
+            <button disabled={!valid || busy}
               type="submit"
               className="rounded bg-[var(--bf-accent)] px-3 py-1.5 font-semibold text-[#090C10]"
             >
-              Open
+              {createMutation.isPending ? 'Opening…' : 'Open'}
             </button>
           </div>
+          {duplicate && (
+            <div role="status" className="col-span-full flex flex-wrap items-center gap-2">
+              <span className="break-all">An open request already compares {sourceBranch} → {target}.</span>
+              <button type="button" disabled={busy} className="font-semibold underline"
+                onClick={() => {
+                  setSelectedPrNum(duplicate.number);
+                  setCreating(false);
+                  setActionError('');
+                  setActionSuccess('');
+                }}>View PR #{duplicate.number}</button>
+            </div>
+          )}
         </form>
       )}
 
-      {actionError && (
-        <p className="rounded border border-[var(--bf-danger)]/40 bg-[var(--bf-danger)]/10 px-3 py-2 text-xs text-[var(--bf-danger)]">
+      {busy && (
+        <p role="status" className="rounded border border-[var(--bf-border)] px-3 py-2 text-sm">
+          {createMutation.isPending ? 'Opening pull request…' : `Merging PR #${selectedPrNum}…`}
+          {' '}Wait for confirmation before leaving this page.
+        </p>
+      )}
+      {selectedPrNum && detailQuery.isPending && <p role="status">Loading PR #{selectedPrNum}…</p>}
+      {!busy && actionError && (
+        <p role="alert" className="rounded border border-[var(--bf-danger)]/40 bg-[var(--bf-danger)]/10 px-3 py-2 text-xs text-[var(--bf-danger)]">
           {actionError}
         </p>
       )}
-      {actionSuccess && (
-        <p className="rounded border border-[var(--bf-success)]/40 bg-[var(--bf-success)]/10 px-3 py-2 text-xs text-[var(--bf-success)]">
+      {!busy && actionSuccess && (
+        <p role="status" className="rounded border border-[var(--bf-success)]/40 bg-[var(--bf-success)]/10 px-3 py-2 text-xs text-[var(--bf-success)]">
           {actionSuccess}
         </p>
       )}
@@ -178,13 +228,15 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
         {prs.map((pr) => (
           <button
             key={pr.id}
+            disabled={busy}
+            aria-pressed={selectedPrNum === pr.number}
             type="button"
             onClick={() => {
               setSelectedPrNum(pr.number);
               setActionError('');
               setActionSuccess('');
             }}
-            className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs ${
+            className={`flex max-w-full flex-wrap items-center gap-2 break-all rounded-md border px-3 py-2 text-left text-xs ${
               activeDetail?.number === pr.number
                 ? 'border-[var(--bf-accent)] bg-[var(--bf-elevated)]'
                 : 'border-[var(--bf-border)] bg-[var(--bf-surface)]'
@@ -221,12 +273,12 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
             {canMerge && detailQuery.data?.mergeable && activeDetail.status === 'open' && conflicts.length === 0 && (
               <button
                 type="button"
-                disabled={mergeMutation.isPending}
+                disabled={busy}
                 onClick={() => (mergeMutation.mutate([]))}
                 className="inline-flex items-center gap-1.5 rounded bg-[var(--bf-success)] px-3 py-1.5 text-xs font-semibold text-[#090C10] hover:opacity-90"
               >
                 <GitMerge className="h-3.5 w-3.5" />
-                <span>Merge Pull Request</span>
+                <span>{mergeMutation.isPending ? 'Merging…' : 'Merge Pull Request'}</span>
               </button>
             )}
             {activeDetail.status === 'merged' && (
@@ -245,7 +297,7 @@ export function PullRequestsPage({ owner, repo, defaultBranch = 'main' }) {
             <ConflictResolver
               key={`${activeDetail.number}-${conflicts.length}`}
               conflicts={conflicts}
-              merging={mergeMutation.isPending}
+              merging={busy}
               onAbortMerge={() => setActionError('Merge aborted — conflict changes discarded.')}
               onCompleteMerge={(resolutions) =>
                 mergeMutation.mutate(resolutions)
