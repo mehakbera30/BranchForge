@@ -34,8 +34,21 @@ class MongoObjects extends ObjectStore {
   async exists(hash){
     return !!await this.collection.findOne({_id:this.key(hash)},{projection:{_id:1}});
   }
+  // This store is created for one push. Cache only compressed bytes, so
+  // readObject still validates every requested object against its hash.
+  async prefetchForPush(repo) {
+    if (String(repo.id) !== this.repo || !(repo.objectCount <= 256) ||
+        !(repo.storageBytes <= 2 * 1024 * 1024)) return;
+    const docs = await this.collection.find(
+      { repo: this.repo, size: { $lte: 8192 } },
+      { projection: { _id: 1, size: 1, data: 1 }, promoteBuffers: true }
+    ).limit(256).toArray();
+    this.pushDocs = new Map(docs.map(doc => [doc._id, doc]));
+  }
   async readObject(hash){
-    const doc=await this.collection.findOne({_id:this.key(hash)},{promoteBuffers:true});
+    const _id = this.key(hash);
+    const doc = this.pushDocs?.get(_id) ??
+      await this.collection.findOne({ _id }, { promoteBuffers: true });
     if(!doc) fail('Object not found','OBJECT_NOT_FOUND',404);
     return {...deserializeObject(await expand(doc.data),assertValidHash(hash)), compressedLength:doc.size};
   }

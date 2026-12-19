@@ -441,7 +441,10 @@ export function createSyncController(store, storage, config = {}) {
         }
 
         // Verify full reachability & cryptographic integrity of proposed tip
+        const verifyStart = Date.now();
+        await serverStore.prefetchForPush?.(req.repo);
         await verifyObjectClosure(serverStore, newHash);
+        const verifyMs = Date.now() - verifyStart;
 
         // Enforce fast-forward unless force is explicitly permitted
         const currentRef = await store.getRepoReference(req.repo.id, refName);
@@ -494,6 +497,8 @@ export function createSyncController(store, storage, config = {}) {
           metadata: { ref: refName, oldHash: expectedOldHash, newHash }
         });
 
+        res.setHeader?.('Server-Timing',
+          'verify;dur=' + verifyMs + ', commitHandler;dur=' + (Date.now() - startedAt));
         res.json({
           ok: true,
           ref: refName,
