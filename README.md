@@ -1,63 +1,120 @@
 # BranchForge
 
-**BranchForge** is a distributed version control system built from scratch in JavaScript (ES6+ with npm workspaces), featuring:
-- A custom content-addressable local engine (`@branchforge/core`) using SHA-256 + Zlib + atomic writes
-- A cross-platform CLI (`forge`)
-- An interactive repository hosting API (`@branchforge/api`) and developer workspace + **ForgeLens** engine visualizer (`@branchforge/web`)
+A distributed version control system written in JavaScript. Stage changes, create commits and merge branches offline with the Forge CLI. Push a branch to the hosted workspace to review a diff, resolve conflicts and inspect the resulting commit graph.
 
-> **Current Stage:** Phase 14 of 14 — Analytics & Repository Time Machine, Reliability & Benchmarks, Docker Compose deployment, CI workflows, and Interview Documentation (All 14 phases implemented).
+[Open BranchForge](https://branchforge-lime.vercel.app/) · [CLI and website guide](docs/BranchForge-Guide.md) · [Architecture](https://branchforge-lime.vercel.app/architecture) · [Source](https://github.com/mehakbera30/BranchForge)
 
-## Monorepo Layout
+![BranchForge workbench showing a sample repository, its commit graph and the selected commit’s diff](docs/images/workbench.png)
 
-```text
-BranchForge/
-  apps/
-    cli/              # Commander.js CLI ("forge")
-    api/              # Express + MongoDB repository hosting (Phase 06+)
-    web/              # React + Vite + ForgeLens UI (Phase 08+)
-  packages/
-    core/             # Local VCS engine (objects, index, refs, filesystem, repository)
-    shared/           # Constants, exit codes, structured error classes
-    diff-engine/      # Myers & LCS diff algorithms (Phase 05)
-    merge-engine/     # Three-way merge & conflict resolution (Phase 05)
-    sync-protocol/    # Push/fetch/clone protocol (Phase 07)
-    event-recorder/   # ForgeLens structured events (Phase 10)
-  tests/
-    unit/             # Unit tests (Vitest)
-    integration/      # End-to-end CLI & workflow tests
-  docs/               # Architecture notes & phase checklist
-```
+*The Getting-Started sample shows how the file explorer, commit history and diff inspector work together.*
 
-## Quick Start (Windows PowerShell)
+## What happens when you push?
 
-```powershell
-cd D:\CARE_CONNECT\BranchForge
-npm install
-npm test
+A one-line README edit in the deployment test transferred three objects. The CLI wrote a new file blob, a tree referencing that blob and the unchanged files, and a commit referencing the tree and its parent. The server already had the rest of the history.
 
-# Run CLI directly without global install
-node .\apps\cli\bin\forge.js --help
+1. **Stage and commit.** Forge stores file snapshots under `.forge/`. SHA-256 identifiers let identical content share storage. Trees describe directory entries, and commits connect snapshots through parent links.
+2. **Negotiate.** The CLI reads remote branch tips and asks the API which reachable objects are missing. It sends small objects in batches and splits large transfers into resumable chunks.
+3. **Verify and publish.** The API checks that the proposed commit and its dependencies can be read and verified. A compare-and-swap updates the branch only if its previous tip still matches the expected value.
+4. **Review.** The web workspace compares branches and previews a three-way merge. Reviewers can inspect individual lines and edit conflicting regions before completing the merge.
 
-# Or link the `forge` command globally for local development
-npm link --workspace=@branchforge/cli
-forge init
-forge status
-```
+## Try the CLI locally
 
-## Documentation
+Use Node.js 24 and npm. Git downloads the application source. The Forge CLI creates and manages the separate sample repository. These PowerShell commands assume a new checkout and a fresh terminal.
 
-- [Phase 01 Architecture & Concepts](docs/phase-01-architecture.md)
-- [Phase 02 Object Types & Verification](docs/phase-02-object-storage.md)
-- [Phase 03 Staging, Trees & Commits](docs/phase-03-staging-commits.md)
-- [Phase 04 Branching & Checkout](docs/phase-04-branching-checkout.md)
-- [Phase 05 Diff & Merge Algorithms](docs/phase-05-diff-merge.md)
-- [Phase 06 Backend API & Access Control](docs/phase-06-backend-auth.md)
-- [Phase 07 Remote Synchronization](docs/phase-07-remote-sync.md)
-- [Phase 08 Repository Web Interface](docs/phase-08-web-interface.md)
-- [Phase 09 Interactive Commit Graph](docs/phase-09-commit-graph.md)
-- [Phase 10 ForgeLens Engine Visualizer](docs/phase-10-forgelens.md)
-- [Phase 11 Pull Requests & Conflict Resolution](docs/phase-11-collaboration.md)
-- [Phase 12 Analytics, Time Machine & Tags](docs/phase-12-analytics-time-machine.md)
-- [Phase 13 Reliability, Recovery & Benchmarks](docs/phase-13-reliability-benchmarks.md)
-- [Phase 14 Deployment, CI & Interview Guide](docs/phase-14-deployment-interview-guide.md)
-- [Development Roadmap & Checklist](docs/checklist.md)
+~~~powershell
+git clone https://github.com/mehakbera30/BranchForge.git
+Set-Location BranchForge
+npm ci
+$forge = (Resolve-Path .\apps\cli\bin\forge.js).Path
+node $forge --help
+
+$demo = Join-Path ([System.IO.Path]::GetTempPath()) ("forge-demo-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $demo -ErrorAction Stop
+Push-Location $demo
+node $forge init -b main
+Set-Content README.md "# First snapshot"
+node $forge add README.md
+node $forge commit -m "Create first snapshot" --author "Demo User <demo@example.org>"
+node $forge log
+node $forge verify
+~~~
+
+The first commit should contain one blob, one tree and one commit. Use `node $forge status` to check the working tree. Keep this terminal open for the hosted walkthrough.
+
+### Publish the sample
+
+Create an empty **private** repository named `hello-forge` in [BranchForge](https://branchforge-lime.vercel.app/). In the sample directory, run the following commands. Enter your password at the prompt.
+
+~~~powershell
+$server = 'https://branchforge-api-mehakbera30.onrender.com'
+$owner = Read-Host 'BranchForge username'
+node $forge login --url $server --username $owner
+node $forge remote add origin "$server/$owner/hello-forge"
+node $forge push origin main
+node $forge checkout -b add-usage
+Add-Content README.md 'Use forge status to check your working tree.'
+node $forge diff
+node $forge add README.md
+node $forge commit -m "Document the status command"
+node $forge push origin add-usage
+Pop-Location
+~~~
+
+Open **Pull Requests → New Pull Request**, select `add-usage` as the source and `main` as the target, and enter a title. Review the README diff before merging. The [full guide](docs/BranchForge-Guide.md) covers cloning, team access, conflict resolution and the CLI reference.
+
+## Inside the system
+
+| Component | Responsibility |
+| --- | --- |
+| [CLI](apps/cli) | Commander.js commands, authentication and transfer progress |
+| [Core](packages/core) | Object serialization, compression, staging, atomic writes, commits, tags and branch references |
+| [Diff](packages/diff-engine) and [merge](packages/merge-engine) | Myers and LCS diffs, common ancestry and three-way merges |
+| [Sync protocol](packages/sync-protocol) | Reachability, transfer encoding, integrity and fast-forward checks |
+| [API](apps/api) | Express routes, repository permissions, collaboration and MongoDB storage |
+| [Web](apps/web) and [event recorder](packages/event-recorder) | React and Vite workspace, graph exploration and ForgeLens operation replay |
+| [Shared](packages/shared) | Error types, constants and exit codes |
+
+<details>
+<summary>Preview the architecture walkthrough</summary>
+
+![Architecture documentation showing the path from working files through the index and object store to the hosted workspace](docs/images/architecture.png)
+
+</details>
+
+### Deployment and persistence
+
+The hosted frontend runs on Vercel. The API runs on Render with MongoDB for metadata and completed repository objects. Incomplete upload chunks use temporary storage. A production redeploy check found unchanged branch hashes, then a fresh clone verified all 22 objects across seven commits. This was a small test repository.
+
+## Push performance
+
+The original verification path repeatedly fetched individual objects from MongoDB. The optimized path prefetches small compressed objects for repositories with at most 256 objects and 2 MiB of recorded storage. Individual reads handle misses. Each object still goes through the normal integrity checks.
+
+| Observed request time | Before | After |
+| --- | ---: | ---: |
+| Read references | 2.70 s | 2.72 s |
+| Negotiate transfer | 2.43 s | 2.58 s |
+| Upload batch | 4.78 s | 4.17 s |
+| Finalize push | 10.34 s | 3.62 s |
+| **End to end** | **20.43 s** | **13.23 s** |
+
+The two hosted pushes transferred three objects each. The first created a branch and the second updated it. Total elapsed time fell by about 35% in these runs. The updated server reported 243 ms inside verification. Network and hosting conditions varied, and these observations do not establish a typical latency or isolate the effect of the change.
+
+## Run checks
+
+From the application root after `npm ci`:
+
+~~~powershell
+node --experimental-test-module-mocks --test BranchForge-check.mjs BranchForge-push-check.mjs
+npm run build --workspace=@branchforge/web
+~~~
+
+The focused tests cover duplicate requests, author selection, batched lookups, read fallbacks and detection of missing or corrupted objects. They use simulated database operations. The [test directory](tests) contains the broader unit and integration suites.
+
+## Engineering notes
+
+| Area | Documentation |
+| --- | --- |
+| Local history | [Architecture](docs/phase-01-architecture.md) · [Object storage](docs/phase-02-object-storage.md) · [Staging and commits](docs/phase-03-staging-commits.md) · [Branching](docs/phase-04-branching-checkout.md) · [Diff and merge](docs/phase-05-diff-merge.md) |
+| Hosting | [Access control](docs/phase-06-backend-auth.md) · [Synchronization](docs/phase-07-remote-sync.md) · [Web interface](docs/phase-08-web-interface.md) |
+| Collaboration | [Commit graph](docs/phase-09-commit-graph.md) · [ForgeLens](docs/phase-10-forgelens.md) · [Pull requests](docs/phase-11-collaboration.md) · [Analytics and tags](docs/phase-12-analytics-time-machine.md) |
+| Operations | [Reliability and benchmarks](docs/phase-13-reliability-benchmarks.md) · [Deployment and CI](docs/phase-14-deployment-interview-guide.md) · [Checklist](docs/checklist.md) |
